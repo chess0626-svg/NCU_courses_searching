@@ -198,7 +198,6 @@ def index():
                 df,
                 course_name=course_name,
                 teacher_name=teacher_name,
-                department_name=department_name,
                 course_code=course_code,
             )
 
