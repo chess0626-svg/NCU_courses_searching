@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>中央大學課程搜尋</title>
+
+    <style>
+        body {
+            font-family:
+                Arial,
+                "Microsoft JhengHei",
+                sans-serif;
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.6;
+            background: #f5f7fa;
+            color: #222;
+        }
+
+        h1 {
+            color: #1f3c88;
+        }
+
+        h2 {
+            color: #1f3c88;
+        }
+
+        form {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow:
+                0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            color: white;
+            background: #1f3c88;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #162c66;
+        }
+
+        .clear-button {
+            display: inline-block;
+            margin-top: 20px;
+            margin-left: 8px;
+            padding: 10px 20px;
+            color: #333;
+            background: #ddd;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        .clear-button:hover {
+            background: #c8c8c8;
+        }
+
+        .interest-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 9px 14px;
+            color: white;
+            background: #d88900;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        .interest-link:hover {
+            background: #b87300;
+        }
+
+        .course {
+            background: white;
+            padding: 18px;
+            margin-bottom: 15px;
+            border-left: 5px solid #1f3c88;
+            border-radius: 8px;
+            box-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .course h3 {
+            margin-top: 0;
+            color: #1f3c88;
+        }
+
+        .empty {
+            color: #a33;
+            background: #fff0f0;
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        .hint {
+            color: #666;
+        }
+
+        .review-links {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+
+        .review-links a {
+            display: inline-block;
+            margin: 6px 6px 0 0;
+            padding: 7px 10px;
+            color: white;
+            background: #526d9e;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .review-links a:hover {
+            background: #344d7a;
+        }
+
+        .interest-button {
+            margin-top: 12px;
+            background: #d88900;
+            font-size: 14px;
+        }
+
+        .interest-button:hover {
+            background: #b87300;
+        }
+
+        .review-note {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .source {
+            color: #666;
+            font-size: 14px;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<script>
+    const STORAGE_KEY = "ncu_interest_courses";
+
+    function getInterestCourses() {
+        const rawData = localStorage.getItem(
+            STORAGE_KEY
+        );
+
+        if (!rawData) {
+            return [];
+        }
+
+        try {
+            const courses = JSON.parse(rawData);
+
+            return Array.isArray(courses)
+                ? courses
+                : [];
+        } catch (error) {
+            console.error(
+                "讀取興趣清單失敗：",
+                error
+            );
+
+            return [];
+        }
+    }
+
+    function saveInterestCourses(courses) {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(courses)
+        );
+    }
+
+    function makeCourseId(course) {
+        return [
+            course.course_code || "",
+            course.course_name || "",
+            course.teacher_name || "",
+            course.class_times || "",
+        ].join("|");
+    }
+
+    function addToInterest(course) {
+        const courses = getInterestCourses();
+
+        if (!course.course_id) {
+            course.course_id = makeCourseId(course);
+        }
+
+        const alreadyExists = courses.some(
+            function (item) {
+                return (
+                    item.course_id ===
+                    course.course_id
+                );
+            }
+        );
+
+        if (alreadyExists) {
+            alert("這門課已經在興趣清單中。");
+            return;
+        }
+
+        courses.push(course);
+
+        saveInterestCourses(courses);
+
+        updateInterestCount();
+
+        alert("已加入興趣清單。");
+    }
+
+    function updateInterestCount() {
+        const countElement =
+            document.getElementById(
+                "interest-count"
+            );
+
+        if (!countElement) {
+            return;
+        }
+
+        countElement.textContent =
+            getInterestCourses().length;
+    }
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        function () {
+            updateInterestCount();
+
+            const buttons =
+                document.querySelectorAll(
+                    ".interest-button"
+                );
+
+            buttons.forEach(
+                function (button) {
+                    button.addEventListener(
+                        "click",
+                        function () {
+                            const rawCourse =
+                                button.dataset.course;
+
+                            try {
+                                const course =
+                                    JSON.parse(
+                                        rawCourse
+                                    );
+
+                                addToInterest(course);
+                            } catch (error) {
+                                console.error(
+                                    "課程資料解析失敗：",
+                                    error
+                                );
+
+                                alert(
+                                    "無法加入這門課，請查看 Console 錯誤。"
+                                );
+                            }
+                        }
+                    );
+                }
+            );
+        }
+    );
+</script>
+
+
+<body>
+    <h1>中央大學課程搜尋</h1>
+
+    <a
+        class="interest-link"
+        href="{{ url_for('interest_list') }}"
+    >
+        查看我的興趣清單
+        <span id="interest-count">0</span>
+    </a>
+
+    <p class="hint">
+        課程名稱與教師名稱至少輸入一項。
+    </p>
+
+    <form method="POST" action="{{ url_for('index') }}">
+        <label for="course_name">
+            課程名稱
+        </label>
+
+        <input
+            id="course_name"
+            name="course_name"
+            type="text"
+            value="{{ course_name }}"
+            placeholder="例如：熱力學、程式設計"
+        >
+        <label for="course_code">
+        課程代碼
+        </label>
+
+        <input
+            id="course_code"
+            name="course_code"
+            type="text"
+            maxlength="30"
+            value="{{ course_code }}"
+            placeholder="例如：CS101、M-001"
+        >
+
+
+        <label for="teacher_name">
+            教師名稱
+        </label>
+
+        <input
+            id="teacher_name"
+            name="teacher_name"
+            type="text"
+            value="{{ teacher_name }}"
+            placeholder="例如：王老師"
+        >
+
+        <button type="submit">
+            搜尋課程
+        </button>
+
+        <a
+            class="clear-button"
+            href="{{ url_for('index') }}"
+        >
+            清除搜尋
+        </a>
+    </form>
+
+    {% if searched %}
+        {% if results %}
+            <h2>
+                搜尋結果：共 {{ total_count }} 筆
+            </h2>
+
+            {% if truncated %}
+                <p class="hint">
+                    目前顯示前 {{ displayed_count }} 筆，
+                    請縮小搜尋範圍以查看更精確的結果。
+                </p>
+            {% endif %}
+
+            <p class="review-note">
+                課程評價連結會開啟外部公開搜尋結果。
+                內容可能具有主觀性，請自行判斷。
+            </p>
+
+            {% for course in results %}
+                <article class="course">
+                    <h3>
+                        {{ course.course_name or "未提供課程名稱" }}
+                    </h3>
+
+                    <p>
+                        <strong>授課教師：</strong>
+                        {{ course.teacher_name or "未提供" }}
+                    </p>
+
+                    <p>
+                        <strong>開課系所：</strong>
+                        {{ course.department_name or "未提供" }}
+                    </p>
+
+                    <p>
+                        <strong>上課節次：</strong>
+                        {{ course.class_times or "未提供" }}
+                    </p>
+
+                    <p>
+                        <strong>學分：</strong>
+                        {{ course.credit or "未提供" }}
+                    </p>
+
+                    {% if course.course_code %}
+                        <p>
+                            <strong>課程代碼：</strong>
+                            {{ course.course_code }}
+                        </p>
+                    {% endif %}
+
+                    <button
+                    type="button"
+                    class="interest-button"
+                    data-course='{{ course | tojson | forceescape }}'
+                    >
+
+                        加入興趣
+                    </button>
+
+                    <div class="review-links">
+                        <strong>延伸查詢：</strong>
+
+                        {% if course.dcard_search_url %}
+                            <a
+                                href="{{ course.dcard_search_url }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                查詢 Dcard 相關文章
+                            </a>
+                        {% endif %}
+
+                        {% if course.review_search_url %}
+                            <a
+                                href="{{ course.review_search_url }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                搜尋課程評價
+                            </a>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty">
+                找不到符合的課程，請換一個關鍵字。
+            </p>
+        {% endif %}
+    {% endif %}
+
+    <p class="source">
+        資料來源：中央大學公開課程資料
+    </p>
+    <script>
+
+        function saveInterestCourses(courses) {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(courses)
+            );
+        }
+
+        function addToInterest(course) {
+            const courses = getInterestCourses();
+
+            if (!course.course_id) {
+                course.course_id = [
+                    course.course_code || "",
+                    course.course_name || "",
+                    course.teacher_name || "",
+                    course.class_times || "",
+                ].join("|");
+            }
+
+            const alreadyExists = courses.some(
+                function (item) {
+                    return (
+                        item.course_id ===
+                        course.course_id
+                    );
+                }
+            );
+
+            if (alreadyExists) {
+                alert("這門課已經在興趣清單中。");
+                return;
+            }
+
+            courses.push(course);
+
+            saveInterestCourses(courses);
+
+            updateInterestCount();
+
+            alert("已加入興趣清單。");
+        }
+
+        function updateInterestCount() {
+            const countElement =
+                document.getElementById(
+                    "interest-count"
+                );
+
+            if (!countElement) {
+                return;
+            }
+
+            countElement.textContent =
+                getInterestCourses().length;
+        }
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            updateInterestCount
+        );
+    </script>
+</body>
+</html>
+

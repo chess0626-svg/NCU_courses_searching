@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>我的興趣課程</title>
+
+    <style>
+        body {
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.6;
+            background: #f5f7fa;
+        }
+
+        h1 {
+            color: #1f3c88;
+        }
+
+        .course {
+            background: white;
+            padding: 18px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #1f3c88;
+        }
+
+        .course h2 {
+            color: #1f3c88;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin-right: 8px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .remove-button {
+            color: white;
+            background: #b33a3a;
+        }
+
+        .compare-button {
+            color: white;
+            background: #1f3c88;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .empty {
+            background: #fff0f0;
+            color: #a33;
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #eaf0ff;
+        }
+    </style>
+</head>
+<body>
+    <a
+        class="back-link"
+        href="{{ url_for('index') }}"
+    >
+        ← 回到課程搜尋
+    </a>
+
+    <h1>我的興趣課程</h1>
+
+    <div id="interest-container"></div>
+
+    <div id="compare-area"></div>
+
+    <script>
+        const STORAGE_KEY = "ncu_interest_courses";
+
+        function getCourses() {
+            const rawData = localStorage.getItem(
+                STORAGE_KEY
+            );
+
+            if (!rawData) {
+                return [];
+            }
+
+            try {
+                const courses = JSON.parse(rawData);
+
+                return Array.isArray(courses)
+                    ? courses
+                    : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        function saveCourses(courses) {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(courses)
+            );
+        }
+
+        function removeCourse(courseId) {
+            const courses = getCourses();
+
+            const remainingCourses = courses.filter(
+                function (course) {
+                    return (
+                        course.course_id !==
+                        courseId
+                    );
+                }
+            );
+
+            saveCourses(remainingCourses);
+
+            renderCourses();
+        }
+
+        function renderCourses() {
+            const container = document.getElementById(
+                "interest-container"
+            );
+
+            const courses = getCourses();
+
+            if (courses.length === 0) {
+                container.innerHTML = `
+                    <p class="empty">
+                        目前還沒有加入任何興趣課程。
+                    </p>
+                `;
+
+                return;
+            }
+
+            container.innerHTML = courses
+                .map(
+                    function (course, index) {
+                        return `
+                            <article class="course">
+                                <h2>
+                                    ${escapeHtml(
+                                        course.course_name
+                                    )}
+                                </h2>
+
+                                <p>
+                                    <strong>
+                                        授課教師：
+                                    </strong>
+                                    ${escapeHtml(
+                                        course.teacher_name
+                                    )}
+                                </p>
+
+                                <p>
+                                    <strong>
+                                        開課系所：
+                                    </strong>
+                                    ${escapeHtml(
+                                        course.department_name
+                                    )}
+                                </p>
+
+                                <p>
+                                    <strong>
+                                        上課節次：
+                                    </strong>
+                                    ${escapeHtml(
+                                        course.class_times
+                                    )}
+                                </p>
+
+                                <p>
+                                    <strong>
+                                        學分：
+                                    </strong>
+                                    ${escapeHtml(
+                                        course.credit
+                                    )}
+                                </p>
+
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        class="compare-checkbox"
+                                        value="${index}"
+                                    >
+                                    加入比較
+                                </label>
+
+                                <button
+                                    type="button"
+                                    class="remove-button"
+                                    onclick="removeCourse(
+                                        '${escapeAttribute(
+                                            course.course_id
+                                        )}'
+                                    )"
+                                >
+                                    移除
+                                </button>
+                            </article>
+                        `;
+                    }
+                )
+                .join("");
+
+            renderCompareButton();
+        }
+
+        function renderCompareButton() {
+            const area = document.getElementById(
+                "compare-area"
+            );
+
+            area.innerHTML = `
+                <button
+                    type="button"
+                    class="compare-button"
+                    onclick="compareCourses()"
+                >
+                    比較勾選課程
+                </button>
+            `;
+        }
+
+        function compareCourses() {
+            const checkboxes = document.querySelectorAll(
+                ".compare-checkbox:checked"
+            );
+
+            const courses = getCourses();
+
+            const selectedCourses = Array.from(
+                checkboxes
+            ).map(
+                function (checkbox) {
+                    return courses[
+                        Number(checkbox.value)
+                    ];
+                }
+            );
+
+            if (selectedCourses.length < 2) {
+                alert("請至少選擇兩門課程比較。");
+                return;
+            }
+
+            if (selectedCourses.length > 4) {
+                alert("一次最多比較四門課程。");
+                return;
+            }
+
+            renderComparison(selectedCourses);
+        }
+
+        function renderComparison(courses) {
+            const area = document.getElementById(
+                "compare-area"
+            );
+
+            const headers = courses
+                .map(
+                    function (course) {
+                        return `
+                            <th>
+                                ${escapeHtml(
+                                    course.course_name
+                                )}
+                            </th>
+                        `;
+                    }
+                )
+                .join("");
+
+            const row = function (label, key) {
+                return `
+                    <tr>
+                        <th>${label}</th>
+                        ${courses
+                            .map(
+                                function (course) {
+                                    return `
+                                        <td>
+                                            ${escapeHtml(
+                                                course[key]
+                                            )}
+                                        </td>
+                                    `;
+                                }
+                            )
+                            .join("")}
+                    </tr>
+                `;
+            };
+
+            area.innerHTML = `
+                <h2>課程比較</h2>
+
+                <table>
+                    <tr>
+                        <th>項目</th>
+                        ${headers}
+                    </tr>
+
+                    ${row("授課教師", "teacher_name")}
+                    ${row("開課系所", "department_name")}
+                    ${row("上課節次", "class_times")}
+                    ${row("學分", "credit")}
+                    ${row("課程類型", "course_type")}
+                </table>
+            `;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function escapeAttribute(value) {
+            return escapeHtml(value);
+        }
+
+        renderCourses();
+    </script>
+</body>
+</html>
