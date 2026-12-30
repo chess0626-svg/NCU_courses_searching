@@ -1,0 +1,56 @@
+Markdown
+# NCU 課程搜尋器（NCU Courses Searching）
+
+一個以 Python Flask 與 Pandas 建立的國立中央大學課程查詢與比較網頁工具，搭配爬蟲腳本抓取全校課程資料並匯出為 CSV，方便學生在選課時快速檢索課程資訊與外部評價連結。
+
+## 功能特色
+
+* **全校課程資料擷取**：透過 `scrape_courses.py` 下載課程 JSON 資料、對應系所名稱、去重並補齊欄位後，輸出為 `ncu_all_courses.csv`。
+* **多條件課程搜尋**：支援依課程名稱、教師名稱、開課系所與課程代碼查詢，採用不分大小寫且停用正規表示式（`regex=False`）的關鍵字比對，避免特殊字元造成錯誤。
+* **結果上限與截斷提示**：先計算符合條件的總筆數，再以 `MAX_RESULTS = 50` 限制單次顯示上限，並回傳截斷狀態。
+* **外部評價快速連結**：自動產生 Google 搜尋連結（包含 `site:dcard.tw` 站內檢索與課程評價查詢）。
+* **興趣／比較清單頁面**：提供 `/interest` 路由渲染 `interest.html`，供整理與對照感興趣的課程。
+
+## 專案結構（依目前附錄與說明整理）
+
+```text
+NCU_course/
+├── app.py                  # Flask 主程式、CSV 載入、搜尋邏輯與路由
+├── scrape_courses.py       # 課程資料下載與 CSV 產生腳本
+├── ncu_all_courses.csv     # 執行爬蟲後產生的全校課程資料（需先產生）
+└── templates/
+    ├── index.html          # 搜尋表單與結果頁模板
+    └── interest.html       # 興趣／比較清單頁模板
+執行環境
+Python 3.14
+
+第三方套件：flask、pandas、requests
+
+標準程式庫：pathlib、urllib.parse、datetime
+
+安裝與執行方式
+安裝相依套件：
+
+Bash
+pip install flask pandas requests
+擷取並更新全校課程資料（產生 ncu_all_courses.csv）：
+
+Bash
+python scrape_courses.py
+啟動 Flask 網頁伺服器：
+
+Bash
+python app.py
+開啟瀏覽器前往 http://127.0.0.1:5000（若缺少 ncu_all_courses.csv，查詢時會回傳 500 錯誤提示）。
+
+已知限制與後續規劃
+比較清單互動：目前加入清單後仍需再次勾選才能比較，規劃改為更貼近先選課再直接比較的流程。
+
+介面與上限：規劃加入類似浮動視窗的操作體驗，並限制同時比較的課程數量以避免表格變形。
+
+外部評價資料：評價連結導向公開搜尋結果，內容主觀性需由使用者自行判斷。
+
+資料來源與相關連結
+課程資料來源：https://ncucf-data.s3.amazonaws.com/data/dynamic/all.json
+
+程式碼儲存庫：https://github.com/chess0626-svg/NCU_courses_searching
